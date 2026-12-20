@@ -2,3 +2,5 @@ parameters:
     level: 8
     paths:
         - src
+        # Uses BelongsToTenant, so PHPStan analyses the trait.
+        - tests/Fixtures/Task.php

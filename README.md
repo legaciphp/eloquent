@@ -95,23 +95,25 @@ Models and Legaci's queries share one PDO, so each sees the other's writes, and 
 
 ## Multi-tenancy
 
-Legaci's [multi-tenancy](https://legaci-php.mintlify.app/security/multi-tenancy) scopes its own query builder, not Eloquent. Give each tenant's model a global scope that reads the current tenant, and fill in `tenant_id` when creating:
+With Legaci's [multi-tenancy](https://legaci-php.mintlify.app/security/multi-tenancy), use `BelongsToTenant` on each model whose rows belong to a tenant:
 
 ```php
-protected static function booted(): void
-{
-    static::addGlobalScope('tenant', function ($query) {
-        $query->where('tenant_id', app(Tenancy::class)->id()
-            ?? throw new LogicException('No tenant.'));
-    });
+use Legaci\Eloquent\BelongsToTenant;
 
-    static::creating(function (Project $project) {
-        $project->tenant_id ??= app(Tenancy::class)->id();
-    });
+final class Project extends Model
+{
+    use BelongsToTenant;
 }
 ```
 
-Like Legaci's builder, this throws when no tenant is set instead of reading every tenant's rows. `Project::withoutGlobalScope('tenant')` reads across tenants.
+It works as Legaci's own query builder does:
+
+- Every query reads only the current tenant's rows, including relations that load the model, so `Project::find($id)` finds nothing for another tenant's ID.
+- Creating a model fills in `tenant_id`.
+- Creating a model for another tenant, or changing a model's `tenant_id`, throws.
+- With no tenant set, queries throw instead of reading every tenant's rows. `Project::withoutTenant()` reads across tenants.
+
+The column is `config('tenancy.column')`, `tenant_id` by default; override `getTenantColumn()` to change it for one model. A mass update such as `Project::query()->update([...])` reads only the current tenant's rows, but skips model events, so it doesn't check `tenant_id`; don't set it there.
 
 ## Workers
 
@@ -123,7 +125,7 @@ With OpenTelemetry on, each model query gets a client span under the request's s
 
 ## Versions
 
-PHP 8.2 or later, Laravel's `illuminate/database` 11, 12, or 13, and `legaci/framework` 0.10 to 0.12. Installing Eloquent brings Laravel's `env()` helper, which takes over from Legaci's. They read the environment the same way, and the bridge installs the `vlucas/phpdotenv` package that Laravel's version needs.
+PHP 8.2 or later, Laravel's `illuminate/database` 11, 12, or 13, and `legaci/framework` 0.12. Installing Eloquent brings Laravel's `env()` helper, which takes over from Legaci's. They read the environment the same way, and the bridge installs the `vlucas/phpdotenv` package that Laravel's version needs.
 
 ## License
 
