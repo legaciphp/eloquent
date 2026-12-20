@@ -93,6 +93,26 @@ return ['strict' => true];
 
 Models and Legaci's queries share one PDO, so each sees the other's writes, and a model saved inside `$db->transaction()` commits or rolls back with it. Pick one API to open each transaction with. A transaction opened by one can't nest inside a transaction opened by the other, because each counts its own levels; PDO refuses the second `beginTransaction()`.
 
+## Multi-tenancy
+
+Legaci's [multi-tenancy](https://legaci-php.mintlify.app/security/multi-tenancy) scopes its own query builder, not Eloquent. Give each tenant's model a global scope that reads the current tenant, and fill in `tenant_id` when creating:
+
+```php
+protected static function booted(): void
+{
+    static::addGlobalScope('tenant', function ($query) {
+        $query->where('tenant_id', app(Tenancy::class)->id()
+            ?? throw new LogicException('No tenant.'));
+    });
+
+    static::creating(function (Project $project) {
+        $project->tenant_id ??= app(Tenancy::class)->id();
+    });
+}
+```
+
+Like Legaci's builder, this throws when no tenant is set instead of reading every tenant's rows. `Project::withoutGlobalScope('tenant')` reads across tenants.
+
 ## Workers
 
 In a FrankenPHP worker, the bridge resets Eloquent's connection after every request. Legaci rolls back a transaction a request left open, and the bridge zeroes Eloquent's transaction level and forgets its query log and modified-records flag. Models' own static state, such as a value cached in a static property, is yours to reset, as with any static in a worker.
@@ -103,7 +123,7 @@ With OpenTelemetry on, each model query gets a client span under the request's s
 
 ## Versions
 
-PHP 8.2 or later, Laravel's `illuminate/database` 11, 12, or 13, and `legaci/framework` 0.10 or later. Installing Eloquent brings Laravel's `env()` helper, which takes over from Legaci's. They read the environment the same way, and the bridge installs the `vlucas/phpdotenv` package that Laravel's version needs.
+PHP 8.2 or later, Laravel's `illuminate/database` 11, 12, or 13, and `legaci/framework` 0.10 to 0.12. Installing Eloquent brings Laravel's `env()` helper, which takes over from Legaci's. They read the environment the same way, and the bridge installs the `vlucas/phpdotenv` package that Laravel's version needs.
 
 ## License
 
