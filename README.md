@@ -125,7 +125,7 @@ With OpenTelemetry on, each model query gets a client span under the request's s
 
 ## Versions
 
-PHP 8.2 or later, Laravel's `illuminate/database` 11, 12, or 13, and `legaci/framework` 0.12 or 0.13. Installing Eloquent brings Laravel's `env()` helper, which takes over from Legaci's. They read the environment the same way, and the bridge installs the `vlucas/phpdotenv` package that Laravel's version needs.
+PHP 8.2 or later, Laravel's `illuminate/database` 11, 12, or 13, and `legaci/framework` 0.12 to 0.14. Installing Eloquent brings Laravel's `env()` helper, which takes over from Legaci's. They read the environment the same way, and the bridge installs the `vlucas/phpdotenv` package that Laravel's version needs.
 
 ## License
 
