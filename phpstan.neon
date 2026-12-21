@@ -4,3 +4,5 @@ parameters:
         - src
         # Uses BelongsToTenant, so PHPStan analyses the trait.
         - tests/Fixtures/Task.php
+        # Uses Filterable.
+        - tests/Fixtures/Ticket.php

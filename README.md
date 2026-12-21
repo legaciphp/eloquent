@@ -81,6 +81,28 @@ Each parameter reads the attribute with its own name or its snake_case name, thr
 
 `Output` never loads a relation itself. If an output class asks for one the query didn't load with `with()`, it throws, unless the parameter has a default.
 
+## Filtering and sorting
+
+With Legaci's [filtering and sorting](https://legaci-php.mintlify.app/database/filtering), use `Filterable` on a model to apply the same `#[Filter]` and `#[Sort]` Input classes to its queries:
+
+```php
+use Legaci\Eloquent\Filterable;
+
+final class Note extends Model
+{
+    use Filterable;
+}
+
+#[Get('/notes')]
+#[ListOf(NoteData::class)]
+public function index(NoteQuery $query, CursorInput $page): CursorPage
+{
+    return Output::cursorPage(NoteData::class, Note::filter($query)->cursorPaginate($page->perPage));
+}
+```
+
+`filter()` applies each filter the client sent and the sort order, with the same operators and meaning as `Query::filter()`, so an Input class works with either query builder. It's a scope, so it also works on relations, as in `$user->notes()->filter($query)`. Columns are qualified with the model's table, so a filter stays unambiguous next to a join or a tenant scope.
+
 ## Lazy loading throws outside production
 
 Outside production, the bridge turns on Eloquent's strict mode. Lazy loading throws, because it runs one query per row. So does reading an attribute the query didn't select, or setting one that isn't fillable, so these mistakes surface in tests. Set `eloquent.strict` in `config/eloquent.php` to `true` or `false` to choose for yourself:
@@ -125,7 +147,7 @@ With OpenTelemetry on, each model query gets a client span under the request's s
 
 ## Versions
 
-PHP 8.2 or later, Laravel's `illuminate/database` 11, 12, or 13, and `legaci/framework` 0.12 to 0.15. Installing Eloquent brings Laravel's `env()` helper, which takes over from Legaci's. They read the environment the same way, and the bridge installs the `vlucas/phpdotenv` package that Laravel's version needs.
+PHP 8.2 or later, Laravel's `illuminate/database` 11, 12, or 13, and `legaci/framework` 0.14 or 0.15. Installing Eloquent brings Laravel's `env()` helper, which takes over from Legaci's. They read the environment the same way, and the bridge installs the `vlucas/phpdotenv` package that Laravel's version needs.
 
 ## License
 
